@@ -1,6 +1,7 @@
 package com.basics.springAiAgent.controllers;
 
 
+import com.basics.springAiAgent.tools.OrderAgent;
 import com.basics.springAiAgent.tools.OrderTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,11 +14,13 @@ public class BasicsController {
 
     private final ChatClient chatClient;
     private final OrderTools orderTools;
+    private final OrderAgent orderAgent;
 
     public BasicsController(ChatClient.Builder chatClientBuilder,
-                            OrderTools orderTools) {
+                            OrderTools orderTools, OrderAgent orderAgent) {
         this.chatClient = chatClientBuilder.build();      //this giving instance of chatclient
         this.orderTools = orderTools;
+        this.orderAgent = orderAgent;
     }
 
     @GetMapping("/api/chat")
@@ -36,6 +39,39 @@ public class BasicsController {
                 .tools(orderTools)
                 .call()
                 .content();
+    }
+
+
+    @GetMapping("/api/read")
+    public CustomerRequest read(@RequestParam String message) {
+        return chatClient.prompt()
+//                .system("You help customers with their orders. Only lookupOrderTools. Never Guess. Any unrelated Question")
+                .system("Find the order ID and topic for this message")
+                .user(message)
+                .tools(orderTools)
+                .call()
+                .entity(CustomerRequest.class);
+//                .content();
+    }
+
+
+    @GetMapping("/api/agent")
+    public String agent(@RequestParam String message) {
+        return orderAgent.answer(message);
+    }
+
+
+
+    public enum Topic {
+        ORDER,
+        RETURN,
+        PRODUCT,
+        OTHER
+    }
+
+
+    public record CustomerRequest(String orderId, Topic topic) {
+
     }
 
 
